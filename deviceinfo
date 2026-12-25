@@ -1,0 +1,66 @@
+# Halium 9.0 deviceinfo for Oppo A31 (2020) — CPH2015 / CPH2073 / CPH2081 / CPH2029 / CPH2031
+# Internal project codename: OP4C7D | SoC: MediaTek Helio P35 (MT6765) | Board: oppo6765
+# Base OS: Android 9 (Pie) / ColorOS 6.1 | Kernel: 4.9.117+ | Static (non-dynamic) partitions
+#
+# Run: python scripts/extract_bootinfo.py path/to/stock_boot.img --update-deviceinfo deviceinfo
+# to populate the exact boot.img header values from YOUR firmware build before compiling.
+
+deviceinfo_name="Oppo A31 (2020)"
+deviceinfo_manufacturer="OPPO"
+deviceinfo_codename="oppo6765_19581"
+deviceinfo_arch="aarch64"
+
+# Halium / Android base
+deviceinfo_halium_version="9"
+deviceinfo_use_overlaystore="true"
+
+# Kernel source (official Oppo A31 kernel-4.9.117 release; already cloned in WSL ~/cph2015-build/oppo-a31/kernel-4.9)
+deviceinfo_kernel_source="https://github.com/oppo-source/A31.git"
+deviceinfo_kernel_source_branch="main"
+deviceinfo_kernel_defconfig="oppo6765_19581_defconfig halium-op4c7d.config"
+deviceinfo_kernel_image_name="Image.gz-dtb"
+deviceinfo_kernel_clang_compile="false"
+deviceinfo_kernel_apply_overlay="false"
+
+# Optional: add standalone patches under patches/ if needed
+# deviceinfo_kernel_cmdline=""
+
+# Boot image parameters — extracted from C:\Users\Unrealmac\Downloads\boot.img
+deviceinfo_bootimg_header_version="1"
+deviceinfo_bootimg_os_version="9.0.0"
+deviceinfo_bootimg_os_patch_level="2022-01"
+deviceinfo_bootimg_board=""
+deviceinfo_bootimg_cmdline="bootopt=64S3,32N2,64N2 androidboot.hardware=mt6765 androidboot.selinux=permissive apparmor=1 security=apparmor"
+deviceinfo_bootimg_dtb=""
+deviceinfo_bootimg_qcdt="false"
+deviceinfo_bootimg_append_vbmeta="false"
+deviceinfo_bootimg_tailtype=""
+
+# Flash offsets & page size — verified from stock boot.img header
+deviceinfo_flash_pagesize="2048"
+deviceinfo_flash_offset_base="0x40078000"
+deviceinfo_flash_offset_kernel="0x00008000"
+deviceinfo_flash_offset_ramdisk="0x11a88000"
+deviceinfo_flash_offset_second="0x00f00000"
+deviceinfo_flash_offset_tags="0x07808000"
+deviceinfo_flash_offset_dtb=""
+
+# Display / UI scaling (Oppo A31: 720x1600 HD+ IPS, ~269 ppi)
+deviceinfo_grid_unit="18"
+deviceinfo_screen_width="720"
+deviceinfo_screen_height="1600"
+
+# Partition / ramdisk settings (Android 9 non-dynamic, system-as-root)
+deviceinfo_system_partition="system"
+deviceinfo_vendor_partition="vendor"
+deviceinfo_userdata_partition="userdata"
+deviceinfo_boot_partition="boot"
+deviceinfo_dtbo_partition="dtbo"
+deviceinfo_ramdisk_compression="gzip"
+deviceinfo_rootfs_image_sector_size="512"
+
+# USB networking defaults for early-boot Halium debugging (RNDIS)
+deviceinfo_usb_idVendor="0x22d9"
+deviceinfo_usb_idProduct="0x2769"
+deviceinfo_usb_product_string="Oppo A31 (Halium)"
+deviceinfo_usb_manufacturer_string="OPPO"

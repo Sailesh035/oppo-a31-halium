@@ -1,0 +1,41 @@
+name: Build Oppo A31 Halium 9.0 Kernel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential flex gcc-aarch64-linux-gnu \
+            git kmod libssl-dev libelf-dev libncurses5-dev \
+            lzop python3 rsync wget xz-utils cpio curl
+
+      - name: Build Halium 9.0 kernel
+        env:
+          WORK_DIR: ${{ github.workspace }}/work
+          KERNEL_SRC: ${{ github.workspace }}/work/kernel-4.9
+          OUT_DIR: ${{ github.workspace }}/work/out
+          CROSS_COMPILE: aarch64-linux-gnu-
+        run: |
+          mkdir -p work
+          git clone --depth 1 https://github.com/oppo-source/A31.git work/a31-src
+          mv work/a31-src/kernel-4.9 work/kernel-4.9
+          rm -rf work/a31-src
+          bash scripts/build_halium.sh
+
+      - name: Upload kernel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oppo-a31-halium-kernel
+          path: |
+            work/out/arch/arm64/boot/Image.gz-dtb
+            work/out/.config

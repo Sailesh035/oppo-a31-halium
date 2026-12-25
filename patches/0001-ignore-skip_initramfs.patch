@@ -1,0 +1,11 @@
+--- a/init/initramfs.c
++++ b/init/initramfs.c
+@@ -613,7 +613,7 @@
+ {
+ 	if (*str)
+ 		return 0;
+-	do_skip_initramfs = 1;
++	/* Halium 9.0 SAR: keep initramfs even if bootloader passes skip_initramfs */
+ 	return 1;
+ }
+ __setup("skip_initramfs", skip_initramfs_param);

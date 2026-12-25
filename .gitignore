@@ -1,0 +1,6 @@
+/backup/
+/out/
+*.img
+__pycache__/
+*.py[cod]
+.env
