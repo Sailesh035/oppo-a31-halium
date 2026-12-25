@@ -1,5 +1,7 @@
 # Oppo A31 (2020) — Halium 9.0 Port (Ubuntu Touch / Droidian)
 
+**[Boot image guide](BOOT-GUIDE.md)** · [Download experimental builds and checksums](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.1.0-alpha.1)
+
 Porting workspace for **Oppo A31 (2020)** (`CPH2015` / `CPH2073` / `CPH2081` / `CPH2029` / `CPH2031`, internal target `oppo6765_19581` / `OP4C7D`).
 
 ## Verified Hardware Snapshot
@@ -48,28 +50,9 @@ python3 /mnt/c/Users/Unrealmac/source/repos/oppo-a31-halium/scripts/pack_bootimg
   -o ~/cph2015-halium/halium-boot.img
 ```
 
-### 3. Flash / Test (KEEP `Downloads\boot.img` AS BACKUP)
+### 3. Check the image before testing
 
-First try non-destructive RAM boot (if LK supports it):
-
-```powershell
-fastboot boot halium-boot.img
-```
-
-Or flash with disabled vbmeta (back up stock `vbmeta`, `boot`, `nvram`, `persist` first):
-
-```powershell
-fastboot --disable-verity --disable-verification flash vbmeta vbmeta_disabled.img
-fastboot flash boot halium-boot.img
-fastboot reboot
-```
-
-### 4. Early-boot Debugging
-
-In Halium 9.0 initrd stage, the phone enumerates over USB RNDIS (`192.168.2.15`) with a telnet debug shell on port 23:
-
-- Verify `uname -a`, `dmesg`, `/sys/kernel/security/apparmor`, and `lxc-checkconfig`.
-- Check that `/dev/block/platform/bootdevice/by-name/{system,vendor,userdata}` mount cleanly.
+Do not flash an image based on its filename. The recorded boot partition is 32 MiB. See the [boot image guide](BOOT-GUIDE.md) for download verification, device checks, temporary testing and recovery. Debug builds may expose an unauthenticated shell and write to device storage. Keep the test device isolated.
 
 ## Known MT6765 / PowerVR GE8320 Notes
 
