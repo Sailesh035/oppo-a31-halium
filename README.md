@@ -33,7 +33,8 @@ The service failures below describe this boot. Their causes and whether they per
 | Fingerprint | The fingerprint daemon (`droidian-fpd.service`) failed. |
 | NFC | The NFC daemon (`nfcd.service`) failed. NFC hardware support is unconfirmed. |
 | LXC networking | The network bridge setup service (`lxc-net.service`) failed. Container connectivity was not tested. |
-| Power key | The maintainer reports partial functionality. |
+| Power key | Working again on the test phone after restoring `oppo-powerkey.service` and waking the display. The screen previously flashed on and off. Reliability after a reboot remains untested. |
+| Camera service CPU use | With the camera app closed, `camerahalserver` used 74–78% of one CPU core. After a service restart, it measured 0% in two six-second samples. Long-term CPU use and the effect on scrolling remain unverified. |
 | Automatic 4G/LTE connection | The quick settings toggle alone did not connect in earlier tests. See [manual Python activation](#mobile-data). |
 | Auxiliary cameras | The active camera configuration excluded IDs 1, 2 and 3, matching the [boot script](scripts/make_droidian_boot.sh#L337-L345). |
 
