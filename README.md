@@ -12,7 +12,7 @@ The Oppo A31 test device runs at its native **720 × 1600 resolution at 60 Hz** 
 | --- | --- |
 | Wi-Fi | Working |
 | Bluetooth | Working |
-| Cellular connectivity | Working |
+| Cellular data (4G/LTE) | Working with [manual Python activation](#mobile-data) |
 | Graphics | Working |
 | Touchscreen | Working across the full screen |
 | Display | Native 720 × 1600 at 60 Hz |
@@ -23,6 +23,20 @@ These results come from the maintainer’s current setup. Individual [prerelease
 | App grid | Quick settings |
 | :---: | :---: |
 | <img src="docs/photos/app-grid.jpg" width="320" alt="Oppo A31 displaying the mobile Linux app grid"> | <img src="docs/photos/quick-settings.jpg" width="320" alt="Oppo A31 quick settings with Wi-Fi connected and Bluetooth on"> |
+
+### Mobile data
+
+On the test device, **4G/LTE mobile data requires manual activation with a Python script**. The quick settings toggle alone does not establish the connection.
+
+For example, [activate_ril0.py](scripts/activate_ril0.py) sets the APN to `airtelgprs.com` and asks oFono to activate the first SIM’s existing data context (`/ril_0/context1`). Check your carrier’s APN before running it. The script does not force a particular network technology.
+
+For this example, connect the phone to a trusted computer over an isolated USB RNDIS link. The [USB helper](scripts/phone_cmd.py) expects the development Telnet shell at `192.168.2.15:23`. Keep this unauthenticated shell off shared networks. From the repository root on the computer, run
+
+```sh
+python3 scripts/activate_ril0.py
+```
+
+Check the reported network technology for LTE and look for an IP address and route on a `ccmni` interface. A successful ping can use Wi-Fi, so it alone does not confirm mobile data.
 
 ## Verified Hardware Snapshot
 
