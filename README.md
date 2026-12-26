@@ -22,6 +22,20 @@ The Oppo A31 test device runs at its native **720 × 1600 resolution at 60 Hz** 
 
 These results come from the maintainer’s current setup. Individual [prerelease images](BOOT-GUIDE.md) may differ.
 
+### Known issues and limitations
+
+| Feature | What to expect |
+| --- | --- |
+| Power key | Partially working. No reliable workaround has been documented. |
+| Automatic 4G/LTE connection | The mobile data toggle alone does not connect. Use [manual Python activation](#mobile-data). |
+| Auxiliary cameras | The [Droidian boot script](scripts/make_droidian_boot.sh#L337-L345) excludes camera IDs 1, 2 and 3 from its default camera configuration. Front (0) and main rear (4) are outside that exclusion list. |
+
+**Still unverified on this setup** — Voice calls, SMS, dual-SIM operation, speaker and microphone audio, front and rear photo or video capture, GPS, fingerprint unlock, the flashlight, automatic rotation and suspend/resume.
+
+**Security limitation** — The [Droidian v6 boot image](BOOT-GUIDE.md#1-choose-one-image) starts an unauthenticated Telnet shell. Keep the test device isolated from shared networks.
+
+### Device photos
+
 | App grid | Quick settings |
 | :---: | :---: |
 | <img src="docs/photos/app-grid.jpg" width="320" alt="Oppo A31 displaying the mobile Linux app grid"> | <img src="docs/photos/quick-settings.jpg" width="320" alt="Oppo A31 quick settings with Wi-Fi connected and Bluetooth on"> |
