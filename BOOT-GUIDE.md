@@ -2,7 +2,7 @@
 
 [Download the v0.1.0-alpha.1 assets](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.1.0-alpha.1) · [Device configuration](deviceinfo) · [Build notes](README.md)
 
-**Experimental developer builds for `oppo6765_19581` (OP4C7D).** These files contain no complete phone OS or stock recovery image. The release checks covered header layout, sizes, ramdisk contents where present and SHA-256 hashes. Hardware boot, display, cellular service, Bluetooth and Wi-Fi remain unverified for this release.
+**Experimental developer builds for `oppo6765_19581` (OP4C7D).** These files contain no complete phone OS or stock recovery image. The release checks covered header layout, sizes, ramdisk contents where present and SHA-256 hashes. See the [current hardware status and device photos](README.md#hardware-status) for results from the test device. These results have not been verified for each image in this release.
 
 ## 1. Choose one image
 

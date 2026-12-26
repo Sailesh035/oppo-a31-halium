@@ -4,6 +4,26 @@
 
 Porting workspace for **Oppo A31 (2020)** (`CPH2015` / `CPH2073` / `CPH2081` / `CPH2029` / `CPH2031`, internal target `oppo6765_19581` / `OP4C7D`).
 
+## Hardware status
+
+The Oppo A31 test device runs at its native **720 × 1600 resolution at 60 Hz** with full touchscreen support.
+
+| Feature | Status |
+| --- | --- |
+| Wi-Fi | Working |
+| Bluetooth | Working |
+| Cellular connectivity | Working |
+| Graphics | Working |
+| Touchscreen | Working across the full screen |
+| Display | Native 720 × 1600 at 60 Hz |
+| Power key | Partially working |
+
+These results come from the maintainer’s current setup. Individual [prerelease images](BOOT-GUIDE.md) may differ.
+
+| App grid | Quick settings |
+| :---: | :---: |
+| <img src="docs/photos/app-grid.jpg" width="320" alt="Oppo A31 displaying the mobile Linux app grid"> | <img src="docs/photos/quick-settings.jpg" width="320" alt="Oppo A31 quick settings with Wi-Fi connected and Bluetooth on"> |
+
 ## Verified Hardware Snapshot
 
 From live `fastboot getvar all` and `C:\Users\Unrealmac\Downloads\boot.img`:
