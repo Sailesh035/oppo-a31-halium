@@ -9,12 +9,12 @@
 | Asset | Bytes | Intended use |
 | --- | ---: | --- |
 | `halium-boot-initrd.img` | 17,039,360 | Inspect early userspace with a gzip initramfs. This is the smaller `out/halium-boot.img` renamed for clarity. A compatible root filesystem is needed for a full OS boot. |
-| `halium-boot-droidian-btwifi-v6.img` | 18,665,472 | For an existing matching Droidian setup only. Tested on the reference device with persistent `userdata` overlay, Wi-Fi 2.4/5 GHz, Bluetooth 5.0, slot 1 4G LTE auto-init, MDP/CMDQ camera ioctl fix, and non-blocking power-key screen-off toggle. |
+| `halium-boot-droidian-btwifi-v5.img` | 18,665,472 | For an existing matching Droidian setup only. Tested on the reference device with a 1.5 GiB `tmpfs` overlay (does not mount `userdata`), Wi-Fi 2.4/5 GHz, Bluetooth 5.0, slot 1 4G LTE auto-init, MDP/CMDQ camera ioctl fix, and non-blocking power-key screen-off toggle. |
 | `halium-boot-kernel-only.img` | 11,911,168 | Kernel and device tree in an Android boot container. No ramdisk. For kernel comparison or repacking only. |
 
 Do not flash these in sequence. The top-level development file named `halium-boot.img` was excluded because it exceeds the recorded 32 MiB boot partition. The boot release contains no vbmeta, vendor, system or userdata images. The [Droidian system image](SYSTEM-GUIDE.md) is available separately.
 
-> **Droidian v6 warning** — Its init script expects an ext4 Droidian system on `mmcblk0p37` and vendor on `p36`. It mounts a persistent ext4 overlay on userdata (`p40`, falling back to a 1.5 GiB `tmpfs` overlay if `p40` fails to mount) and mounts cache (`p39`) and persist (`p16`) read-write. It starts an unauthenticated Telnet shell. Use only an isolated test device and trusted USB host with networking disconnected. Never expose it to a shared network. Even a temporary boot can change stored data.
+> **Droidian v5 warning** — Its init script expects an ext4 Droidian system on `mmcblk0p37` and vendor on `p36`. It layers a 1.5 GiB writable `tmpfs` (RAM) overlay on top (changes are lost on reboot; `userdata` `p40` is not mounted) and mounts cache (`p39`) and persist (`p16`) read-write. It starts an unauthenticated Telnet shell. Use only an isolated test device and trusted USB host with networking disconnected. Never expose it to a shared network. Even a temporary boot can change stored data.
 
 > **Known limitation (`binderfs` / `waydroid`)** — Kernel `4.9.117` uses static `/dev/binder`, `/dev/hwbinder`, and `/dev/vndbinder` nodes rather than `binderfs`. Packages that require `binderfs` (such as `waydroid`) fail to configure and should not be installed; leaving a half-configured package can cause subsequent `apt` actions to error.
 
@@ -43,7 +43,7 @@ fastboot getvar product
 fastboot getvar partition-size:boot
 ```
 
-Expect one device, product `oppo6765_19581` and a static boot partition of 33,554,432 bytes (`0x02000000`). Stop on a mismatch or unknown result. Confirm the partition map independently before using v6. A retail model name alone is insufficient. Keep device serial numbers and logs private.
+Expect one device, product `oppo6765_19581` and a static boot partition of 33,554,432 bytes (`0x02000000`). Stop on a mismatch or unknown result. Confirm the partition map independently before using v5. A retail model name alone is insufficient. Keep device serial numbers and logs private.
 
 To inspect a downloaded image offline from a source checkout, run `python scripts/extract_bootinfo.py path/to/halium-boot-initrd.img`. Expect an Android v1 header and 2048-byte pages.
 
@@ -57,4 +57,4 @@ fastboot boot halium-boot-initrd.img
 
 This requests a temporary boot without flashing the boot partition. The running software can still write to storage. If the bootloader rejects the command, stop. Do not substitute a flash command or disable verified boot. A missing root filesystem may prevent the OS from starting.
 
-If still in fastboot, use `fastboot reboot`. If the phone hangs, use its documented hardware restart procedure. A restart does not undo filesystem changes. If `v6` fails to boot after an unclean shutdown on `userdata` (`mmcblk0p40`), boot a `tmpfs`-overlay image (such as `v5`) to mount and recover `mmcblk0p40` (and remove any broken symlinks under `droidian-overlay/upper`) without deleting installed files. If normal startup fails, use the recovery procedure for your exact firmware. These images are unsuitable for stock recovery.
+If still in fastboot, use `fastboot reboot`. If the phone hangs, use its documented hardware restart procedure. A restart does not undo filesystem changes. Because `v5` uses a `tmpfs` overlay, it can also be booted to inspect or recover `userdata` (`mmcblk0p40`) if a persistent-overlay image fails to boot after an unclean shutdown. If normal startup fails, use the recovery procedure for your exact firmware. These images are unsuitable for stock recovery.
