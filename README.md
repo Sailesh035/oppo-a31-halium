@@ -8,29 +8,36 @@ Porting workspace for **Oppo A31 (2020)** (`CPH2015` / `CPH2073` / `CPH2081` / `
 
 ## Hardware status
 
-The Oppo A31 test device runs at its native **720 × 1600 resolution at 60 Hz** with full touchscreen support.
+The Oppo A31 test phone runs **Droidian 101** on **Linux 4.9.117 (ARM64)**. The table separates observations from one read-only USB check from earlier hands-on tests. Results may differ on a fresh installation.
 
-| Feature | Status |
+### USB diagnostic results
+
+| Feature | Observation |
 | --- | --- |
-| Wi-Fi | Working |
-| Bluetooth | Working |
-| Cellular data (4G/LTE) | Working with [manual Python activation](#mobile-data) |
-| Graphics | Working |
-| Touchscreen | Working across the full screen |
-| Display | Native 720 × 1600 at 60 Hz |
-| Power key | Partially working |
-
-These results come from the maintainer’s current setup. Individual [prerelease images](BOOT-GUIDE.md) may differ.
+| Wi-Fi | Connected |
+| Display | Native 720 × 1600 at 59.97 Hz (60 Hz mode) |
+| Graphics and touch | Phosh and Phoc were running. The touchscreen was detected. The maintainer reports working graphics and touch across the full screen. |
+| Bluetooth | Bluetooth and BlueBinder services were running with the radio off. The maintainer previously confirmed Bluetooth worked. |
+| Cellular and dual SIM | The modem was powered but offline. oFono reported no SIM and exposed only slot 1. The configuration had no second slot. Earlier 4G/LTE tests required [manual activation](#mobile-data). |
+| Battery | Reported 100% and full |
+| Audio | The system detected playback and capture devices. Speaker and microphone operation still need testing. |
+| Flashlight | The device node was present. Light output was not tested. |
+| Android container | Running despite the network bridge failure below |
 
 ### Known issues and limitations
 
+The service failures below describe this boot. Their causes and whether they persist across reboots are unknown.
+
 | Feature | What to expect |
 | --- | --- |
-| Power key | Partially working. No reliable workaround has been documented. |
-| Automatic 4G/LTE connection | The mobile data toggle alone does not connect. Use [manual Python activation](#mobile-data). |
-| Auxiliary cameras | The [Droidian boot script](scripts/make_droidian_boot.sh#L337-L345) excludes camera IDs 1, 2 and 3 from its default camera configuration. Front (0) and main rear (4) are outside that exclusion list. |
+| Fingerprint | The fingerprint daemon (`droidian-fpd.service`) failed. |
+| NFC | The NFC daemon (`nfcd.service`) failed. NFC hardware support is unconfirmed. |
+| LXC networking | The network bridge setup service (`lxc-net.service`) failed. Container connectivity was not tested. |
+| Power key | The maintainer reports partial functionality. |
+| Automatic 4G/LTE connection | The quick settings toggle alone did not connect in earlier tests. See [manual Python activation](#mobile-data). |
+| Auxiliary cameras | The active camera configuration excluded IDs 1, 2 and 3, matching the [boot script](scripts/make_droidian_boot.sh#L337-L345). |
 
-**Still unverified on this setup** — Voice calls, SMS, dual-SIM operation, speaker and microphone audio, front and rear photo or video capture, GPS, fingerprint unlock, the flashlight, automatic rotation and suspend/resume.
+**Still to test** — Voice calls, SMS, dual-SIM operation, front and rear camera capture, GPS, automatic rotation and suspend/resume.
 
 **Security limitation** — The [Droidian v6 boot image](BOOT-GUIDE.md#1-choose-one-image) starts an unauthenticated Telnet shell. Keep the test device isolated from shared networks.
 
@@ -42,7 +49,7 @@ These results come from the maintainer’s current setup. Individual [prerelease
 
 ### Mobile data
 
-On the test device, **4G/LTE mobile data requires manual activation with a Python script**. The quick settings toggle alone does not establish the connection.
+Earlier tests required **manual 4G/LTE activation with a Python script**. The [USB diagnostic check](#usb-diagnostic-results) found no SIM, so the connection could not be retested. Confirm that oFono detects the SIM before trying the example below.
 
 For example, [activate_ril0.py](scripts/activate_ril0.py) sets the APN to `airtelgprs.com` and asks oFono to activate the first SIM’s existing data context (`/ril_0/context1`). Check your carrier’s APN before running it. The script does not force a particular network technology.
 
