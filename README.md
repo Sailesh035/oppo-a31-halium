@@ -1,6 +1,8 @@
 # Oppo A31 (2020) — Halium 9.0 Port (Ubuntu Touch / Droidian)
 
-**[Boot image guide](BOOT-GUIDE.md)** · [Download experimental builds and checksums](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.1.0-alpha.1)
+**[Boot image guide](BOOT-GUIDE.md)** · [Download boot images and checksums](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.1.0-alpha.1)
+
+**[Droidian system guide](SYSTEM-GUIDE.md)** · [Download the system image and checksums](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/system-v0.1.0-alpha.1)
 
 Porting workspace for **Oppo A31 (2020)** (`CPH2015` / `CPH2073` / `CPH2081` / `CPH2029` / `CPH2031`, internal target `oppo6765_19581` / `OP4C7D`).
 

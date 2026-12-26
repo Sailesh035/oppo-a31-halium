@@ -12,7 +12,7 @@
 | `halium-boot-droidian-btwifi-v6.img` | 18,665,472 | For an existing matching Droidian setup only. The v6 name identifies a build iteration. It does not certify wireless support. |
 | `halium-boot-kernel-only.img` | 11,911,168 | Kernel and device tree in an Android boot container. No ramdisk. For kernel comparison or repacking only. |
 
-Do not flash these in sequence. The top-level development file named `halium-boot.img` was excluded because it exceeds the recorded 32 MiB boot partition. The release contains no vbmeta, vendor, system or userdata images.
+Do not flash these in sequence. The top-level development file named `halium-boot.img` was excluded because it exceeds the recorded 32 MiB boot partition. The boot release contains no vbmeta, vendor, system or userdata images. The [Droidian system image](SYSTEM-GUIDE.md) is available separately.
 
 > **Droidian v6 warning** — Its init script expects an ext4 Droidian system on `mmcblk0p37` and vendor on `p36`. It can write a persistent overlay to userdata (`p40`) and mount cache (`p39`) and persist (`p16`) read-write. It starts an unauthenticated Telnet shell. Use only an isolated test device and trusted USB host with networking disconnected. Never expose it to a shared network. Even a temporary boot can change stored data.
 
