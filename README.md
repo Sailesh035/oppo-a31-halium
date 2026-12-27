@@ -26,7 +26,6 @@ The Oppo A31 test phone runs **Droidian 101** on **Linux 4.9.117 (ARM64)**. The 
 | Battery | Reported 100% and full |
 | Audio | The system detected playback and capture devices. Speaker and microphone operation still need testing. |
 | Flashlight | The device node was present. Light output was not tested. |
-| Android container | Running despite the network bridge failure below |
 | Waydroid (Android 13 + Play Store) | Verified on `v7` boot image (`HALIUM_9`, static `anbox-*` binder nodes) with PowerVR Rogue GE8320 hardware acceleration (`OpenGL ES 3.2 build 1.10@5130912`), internet/DNS (`192.168.240.112`), and GAPPS (`com.android.vending`, `com.google.android.gms`, `com.google.android.gsf`). See [WAYDROID.md](WAYDROID.md). |
 
 ### Known issues and limitations
