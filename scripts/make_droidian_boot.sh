@@ -188,7 +188,7 @@ fi
 # Ensure udev sets 0666 on binder/hwbinder/vndbinder/ion/pvr_sync/dri/fb0/mtk_* and 0660 on wmt/stp nodes
 mkdir -p /sysroot/etc/udev/rules.d
 cat > /sysroot/etc/udev/rules.d/99-oppo-halium.rules <<'UDEV'
-KERNEL=="binder|hwbinder|vndbinder|ashmem|ion|pvr_sync", MODE="0666"
+KERNEL=="binder|hwbinder|vndbinder|anbox-binder|anbox-hwbinder|anbox-vndbinder|ashmem|ion|pvr_sync", MODE="0666"
 SUBSYSTEM=="drm", MODE="0666"
 KERNEL=="fb0|mtk_disp_mgr|mtk_cmdq|mtk_mdp|mtk_smi|mtk_jpeg|mtk_sched|mtk_rrc|mtk_sync", MODE="0666"
 KERNEL=="wmtdetect|stpwmt|wmtWifi|stpbt", MODE="0666"
@@ -300,7 +300,7 @@ for fw in /android/vendor/firmware/*; do
     bn="$(basename "$fw")"
     [ -e "/lib/firmware/$bn" ] || ln -sf "/android/vendor/firmware/$bn" "/lib/firmware/$bn"
 done
-chmod 666 /dev/binder /dev/hwbinder /dev/vndbinder /dev/ashmem /dev/ion /dev/pvr_sync /dev/dri/* /dev/fb0 /dev/mtk_* 2>/dev/null || true
+chmod 666 /dev/binder /dev/hwbinder /dev/vndbinder /dev/anbox-binder /dev/anbox-hwbinder /dev/anbox-vndbinder /dev/ashmem /dev/ion /dev/pvr_sync /dev/dri/* /dev/fb0 /dev/mtk_* 2>/dev/null || true
 /usr/bin/python3 /usr/local/sbin/oppo-fix-touch.py 2>/dev/null || true
 # NOTE: MTK connectivity .ko modules are staged in /lib/modules/oppo/ for safe interactive testing first
 MNT
@@ -412,7 +412,16 @@ PWRCONF
 
 cat > /sysroot/usr/local/sbin/oppo-powerkey.py <<'PWRPY'
 #!/usr/bin/env python3
-"""Instant, non-blocking lcd-backlight toggle on short KEY_POWER press (keeps audio playing)."""
+"""Rock-solid lcd-backlight + ScreenSaver toggle on short KEY_POWER press.
+
+Fixes:
+- Uses live hardware backlight brightness (cur > 0) instead of a stale boolean,
+  so Phosh idle/wake never desyncs the toggle (no 2-press bugs).
+- Absorbs electrical/driver bounce (<20ms) and panel-transition double-taps (<0.55s).
+- Serializes org.gnome.ScreenSaver.SetActive calls so stale OFF never beats ON.
+- Keeps short, generation-guarded off/on backlight assertions for lcm_suspend/resume.
+- Preserves audio playback (never suspends CPU).
+"""
 import os
 import struct
 import subprocess
@@ -426,14 +435,20 @@ UID_DROIDIAN = 32011
 GID_DROIDIAN = 32011
 EV_KEY = 1
 KEY_POWER = 116
+SHORT_PRESS_MIN = 0.02
 SHORT_PRESS_MAX = 0.75
-COOLDOWN_SEC = 0.25
+COOLDOWN_SEC = 0.55
 
 state_lock = threading.Lock()
-screen_off = False
 saved_bl = 512
 last_toggle = 0.0
 gen_id = 0
+target_off = False
+
+# Serialized D-Bus worker (always converges to latest target_off)
+dbus_cond = threading.Condition()
+dbus_pending = None
+dbus_seq = 0
 
 
 def read_bl() -> int:
@@ -452,46 +467,69 @@ def write_bl(val: int) -> None:
         pass
 
 
-def send_screensaver(active: bool) -> None:
-    arg = "boolean:true" if active else "boolean:false"
+def _drop_privs() -> None:
+    os.setgid(GID_DROIDIAN)
+    os.setuid(UID_DROIDIAN)
+
+
+def dbus_worker() -> None:
+    global dbus_pending
     env = os.environ.copy()
     env["DBUS_SESSION_BUS_ADDRESS"] = BUS_ADDR
+    while True:
+        with dbus_cond:
+            while dbus_pending is None:
+                dbus_cond.wait()
+            active = dbus_pending
+            dbus_pending = None
+        arg = "boolean:true" if active else "boolean:false"
+        try:
+            subprocess.run(
+                [
+                    "dbus-send", "--session",
+                    "--dest=org.gnome.ScreenSaver",
+                    "/org/gnome/ScreenSaver",
+                    "org.gnome.ScreenSaver.SetActive",
+                    arg,
+                ],
+                env=env,
+                preexec_fn=_drop_privs,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=3.0,
+            )
+        except Exception:
+            pass
 
-    def _drop_privs() -> None:
-        os.setgid(GID_DROIDIAN)
-        os.setuid(UID_DROIDIAN)
 
-    try:
-        subprocess.Popen(
-            [
-                "dbus-send", "--session",
-                "--dest=org.gnome.ScreenSaver",
-                "/org/gnome/ScreenSaver",
-                "org.gnome.ScreenSaver.SetActive",
-                arg,
-            ],
-            env=env,
-            preexec_fn=_drop_privs,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-    except Exception:
-        pass
+def queue_screensaver(active: bool) -> None:
+    global dbus_pending, dbus_seq
+    with dbus_cond:
+        dbus_pending = active
+        dbus_seq += 1
+        dbus_cond.notify()
 
 
-def guard_backlight_off(my_gen: int) -> None:
-    """Re-zero backlight briefly if light HAL writes a dim value during blanking."""
-    for delay in (0.12, 0.25, 0.45, 0.80, 1.25):
-        time.sleep(delay)
+def guard_backlight(my_gen: int, want_off: bool, bl_val: int) -> None:
+    """Short non-cumulative assertions to ride out lcm_suspend/lcm_resume races."""
+    if want_off:
+        delays = (0.15, 0.20, 0.30)  # t = 0.15, 0.35, 0.65s
+    else:
+        delays = (0.20, 0.30)        # t = 0.20, 0.50s
+    for d in delays:
+        time.sleep(d)
         with state_lock:
-            if not screen_off or gen_id != my_gen:
+            if gen_id != my_gen or target_off != want_off:
                 return
-        if read_bl() != 0:
+        cur = read_bl()
+        if want_off and cur != 0:
             write_bl(0)
+        elif not want_off and cur == 0:
+            write_bl(bl_val)
 
 
 def toggle_screen() -> None:
-    global screen_off, saved_bl, last_toggle, gen_id
+    global saved_bl, last_toggle, gen_id, target_off
     now = time.monotonic()
     with state_lock:
         if now - last_toggle < COOLDOWN_SEC:
@@ -500,22 +538,32 @@ def toggle_screen() -> None:
         gen_id += 1
         my_gen = gen_id
         cur = read_bl()
-        if not screen_off and cur > 0:
+        if cur > 0:
             if cur >= 64:
                 saved_bl = cur
-            screen_off = True
-            write_bl(0)
+            target_off = True
             go_off = True
+            bl_target = 0
+            write_bl(0)
         else:
-            screen_off = False
-            write_bl(saved_bl)
+            target_off = False
             go_off = False
-    threading.Thread(target=send_screensaver, args=(go_off,), daemon=True).start()
+            bl_target = saved_bl if saved_bl >= 64 else 512
+    # On wake: notify ScreenSaver first so lcm_resume starts cleanly, then set BL
     if go_off:
-        threading.Thread(target=guard_backlight_off, args=(my_gen,), daemon=True).start()
+        queue_screensaver(True)
+    else:
+        queue_screensaver(False)
+        write_bl(bl_target)
+    threading.Thread(
+        target=guard_backlight,
+        args=(my_gen, go_off, bl_target),
+        daemon=True,
+    ).start()
 
 
 def main() -> None:
+    threading.Thread(target=dbus_worker, daemon=True).start()
     ev_fmt = "llHHi"
     ev_size = struct.calcsize(ev_fmt)
     while not os.path.exists(EVENT_DEV):
@@ -536,7 +584,7 @@ def main() -> None:
             elif value == 0 and t_down is not None:
                 held = time.monotonic() - t_down
                 t_down = None
-                if 0.0 <= held < SHORT_PRESS_MAX:
+                if SHORT_PRESS_MIN <= held < SHORT_PRESS_MAX:
                     toggle_screen()
     finally:
         os.close(fd)
@@ -797,7 +845,7 @@ rm -f /sysroot/usr/local/sbin/bb 2>/dev/null || true
 cat > /sysroot/usr/local/sbin/oppo-entry.sh <<'ENTRY'
 #!/bin/sh
 echo 1500 > /sys/class/leds/lcd-backlight/brightness 2>/dev/null || true
-chmod 666 /dev/binder /dev/hwbinder /dev/vndbinder /dev/ashmem /dev/ion /dev/pvr_sync /dev/dri/* /dev/fb0 /dev/mtk_* 2>/dev/null || true
+chmod 666 /dev/binder /dev/hwbinder /dev/vndbinder /dev/anbox-binder /dev/anbox-hwbinder /dev/anbox-vndbinder /dev/ashmem /dev/ion /dev/pvr_sync /dev/dri/* /dev/fb0 /dev/mtk_* 2>/dev/null || true
 echo "OPPO_A31_DEBIAN_ENTRY_OK" > /dev/kmsg 2>/dev/null || true
 [ -e /dev/tty0 ] && echo "OPPO_A31_DEBIAN_ENTRY_OK" > /dev/tty0 2>/dev/null || true
 for i in rndis0 usb0; do
