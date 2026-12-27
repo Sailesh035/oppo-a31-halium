@@ -4,6 +4,8 @@
 
 **Developer build for OP4C7D (`oppo6765_19581`).** This is the Droidian API 28 ARM64 base filesystem prepared for the Oppo A31. The test phone may have additional changes in its writable overlay. The hardware status table describes that phone. A fresh installation of this exact download has not been tested.
 
+The **default Droidian password** for this build is `1234`. Change it after first login with `passwd`. Changing the password does not secure the unauthenticated Telnet shell.
+
 > **Security warning** — The included `oppo-entry.sh` starts an unauthenticated Telnet shell on port 23 when invoked. Keep the test phone isolated from networks and use a trusted USB host. Do not use this build with personal accounts or data.
 
 ## What to download
