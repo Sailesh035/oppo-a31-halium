@@ -1,22 +1,25 @@
 # Oppo A31 (2020) boot image guide
 
-[Download the v0.1.0-alpha.1 assets](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.1.0-alpha.1) · [Device configuration](deviceinfo) · [Build notes](README.md)
+[Download the v0.2.0-alpha.1 (v7 Waydroid) assets](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.2.0-alpha.1) · [Download the v0.1.0-alpha.1 (v5 recovery) assets](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.1.0-alpha.1) · [Waydroid guide](WAYDROID.md) · [Device configuration](deviceinfo) · [Build notes](README.md)
 
 **Experimental developer builds for `oppo6765_19581` (OP4C7D).** These files contain no complete phone OS or stock recovery image. The release checks covered header layout, sizes, ramdisk contents where present and SHA-256 hashes. See the [current hardware status and device photos](README.md#hardware-status) for results from the test device. These results have not been verified for each image in this release.
 
 ## 1. Choose one image
 
-| Asset | Bytes | Intended use |
-| --- | ---: | --- |
-| `halium-boot-initrd.img` | 17,039,360 | Inspect early userspace with a gzip initramfs. This is the smaller `out/halium-boot.img` renamed for clarity. A compatible root filesystem is needed for a full OS boot. |
-| `halium-boot-droidian-btwifi-v5.img` | 18,665,472 | For an existing matching Droidian setup only. Tested on the reference device with a 1.5 GiB `tmpfs` overlay (does not mount `userdata`), Wi-Fi 2.4/5 GHz, Bluetooth 5.0, slot 1 4G LTE auto-init, MDP/CMDQ camera ioctl fix, and non-blocking power-key screen-off toggle. |
-| `halium-boot-kernel-only.img` | 11,911,168 | Kernel and device tree in an Android boot container. No ramdisk. For kernel comparison or repacking only. |
+| Asset | Release | Bytes | Intended use |
+| --- | --- | ---: | --- |
+| `halium-boot-droidian-btwifi-v7.img` | `v0.2.0-alpha.1` | 18,665,472 | **Recommended for daily testing with Waydroid.** Persistent `userdata` (`mmcblk0p40`) overlay, Wi-Fi 2.4/5 GHz, Bluetooth 5.0, slot 1 4G LTE auto-init, MDP/CMDQ camera ioctl fix, non-blocking power-key toggle, and extra static binder nodes (`anbox-binder`, `anbox-hwbinder`, `anbox-vndbinder`) for [Waydroid](WAYDROID.md). |
+| `halium-boot-droidian-btwifi-v5.img` | `v0.1.0-alpha.1` | 18,665,472 | Recovery / stateless testing. Same kernel and fixes as `v7`, but uses a 1.5 GiB `tmpfs` (RAM) overlay (does not mount `userdata`) and does not expose `anbox-*` binder nodes. |
+| `halium-boot-initrd.img` | `v0.1.0-alpha.1` | 17,039,360 | Inspect early userspace with a gzip initramfs. This is the smaller `out/halium-boot.img` renamed for clarity. A compatible root filesystem is needed for a full OS boot. |
+| `halium-boot-kernel-only.img` | `v0.1.0-alpha.1` | 11,911,168 | Kernel and device tree in an Android boot container. No ramdisk. For kernel comparison or repacking only. |
 
-Do not flash these in sequence. The top-level development file named `halium-boot.img` was excluded because it exceeds the recorded 32 MiB boot partition. The boot release contains no vbmeta, vendor, system or userdata images. The [Droidian system image](SYSTEM-GUIDE.md) is available separately.
+Do not flash these in sequence. The top-level development file named `halium-boot.img` was excluded because it exceeds the recorded 32 MiB boot partition. The boot releases contain no vbmeta, vendor, system or userdata images. The [Droidian system image](SYSTEM-GUIDE.md) is available separately.
 
-> **Droidian v5 warning** — Its init script expects an ext4 Droidian system on `mmcblk0p37` and vendor on `p36`. It layers a 1.5 GiB writable `tmpfs` (RAM) overlay on top (changes are lost on reboot; `userdata` `p40` is not mounted) and mounts cache (`p39`) and persist (`p16`) read-write. It starts an unauthenticated Telnet shell. Use only an isolated test device and trusted USB host with networking disconnected. Never expose it to a shared network. Even a temporary boot can change stored data.
+> **Droidian v7 warning** — Its init script expects an ext4 Droidian system on `mmcblk0p37`, vendor on `p36`, and mounts `userdata` (`mmcblk0p40`) as a persistent writable overlay, plus cache (`p39`) and persist (`p16`) read-write. It starts an unauthenticated Telnet shell. Use only an isolated test device and trusted USB host with networking disconnected. Never expose it to a shared network. If `v7` fails to boot after an unclean shutdown, boot `v5` (`tmpfs` overlay) to inspect or recover `mmcblk0p40`.
 
-> **Known limitation (`binderfs` / `waydroid`)** — Kernel `4.9.117` uses static `/dev/binder`, `/dev/hwbinder`, and `/dev/vndbinder` nodes rather than `binderfs`. Packages that require `binderfs` (such as `waydroid`) fail to configure and should not be installed; leaving a half-configured package can cause subsequent `apt` actions to error.
+> **Droidian v5 warning** — Its init script expects an ext4 Droidian system on `mmcblk0p37` and vendor on `p36`. It layers a 1.5 GiB writable `tmpfs` (RAM) overlay on top (changes are lost on reboot; `userdata` `p40` is not mounted) and mounts cache (`p39`) and persist (`p16`) read-write. It starts an unauthenticated Telnet shell.
+
+> **Waydroid / `binderfs` note** — Kernel `4.9.117` uses static binder nodes instead of `binderfs`. On **`v5`**, only `binder`, `hwbinder`, and `vndbinder` exist, so Waydroid should not be installed there. On **`v7`**, the extra cmdline parameter `binder.devices=binder,hwbinder,vndbinder,anbox-binder,anbox-hwbinder,anbox-vndbinder` enables Waydroid in `HALIUM_9` mode (see [WAYDROID.md](WAYDROID.md)).
 
 ## 2. Verify the download
 

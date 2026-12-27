@@ -1,6 +1,6 @@
 # Droidian system image for the Oppo A31 (2020)
 
-[Download the system prerelease](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/system-v0.1.0-alpha.1) · [Boot image guide](BOOT-GUIDE.md) · [Hardware status](README.md#hardware-status)
+[Download the system prerelease](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/system-v0.1.0-alpha.1) · [Boot image guide](BOOT-GUIDE.md) · [Waydroid guide](WAYDROID.md) · [Hardware status](README.md#hardware-status)
 
 **Developer build for OP4C7D (`oppo6765_19581`).** This is the Droidian API 28 ARM64 base filesystem prepared for the Oppo A31. The test phone may have additional changes in its writable overlay. The hardware status table describes that phone. A fresh installation of this exact download has not been tested.
 
@@ -15,7 +15,7 @@ The **default Droidian password** for this build is `1234`. Change it after firs
 | `droidian-oppo.simg.xz` | XZ archive containing the Android sparse system image |
 | `SYSTEM-SHA256SUMS` | SHA-256 digests for the archive and extracted file |
 
-The system image is separate from the [boot images](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.1.0-alpha.1). It contains no stock firmware, vendor partition, personal userdata or device-specific overlay backup. It cannot boot on its own.
+The system image is separate from the [boot images](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.2.0-alpha.1). It contains no stock firmware, vendor partition, personal userdata or device-specific overlay backup. It cannot boot on its own. For Waydroid + Play Store changes applied on top of this base system image, see [WAYDROID.md](WAYDROID.md) and [scripts/setup_waydroid_oppo.sh](scripts/setup_waydroid_oppo.sh).
 
 ## Verify and unpack
 
@@ -39,6 +39,6 @@ The extracted `.simg` uses Android sparse encoding. A raw block writer cannot in
 
 ## Compatibility and checks
 
-The reference device uses a static 6 GiB system partition. The Droidian v6 boot image expects the system filesystem on `mmcblk0p37` and a compatible vendor partition on `mmcblk0p36`. Read the [v6 storage warnings](BOOT-GUIDE.md#1-choose-one-image) before testing. Replacing the system partition overwrites the existing OS. Keep a verified backup and a recovery method for the exact firmware.
+The reference device uses a static 6 GiB system partition. The Droidian `v7` (persistent `userdata` overlay + Waydroid binder nodes) and `v5` (`tmpfs` overlay recovery) boot images expect the system filesystem on `mmcblk0p37` and a compatible vendor partition on `mmcblk0p36`. Read the [boot image storage warnings](BOOT-GUIDE.md#1-choose-one-image) before testing. Replacing the system partition overwrites the existing OS. Keep a verified backup and a recovery method for the exact firmware.
 
 The raw filesystem passed a read-only `e2fsck` check. All 9,527 sparse chunks were compared with the raw image. The project’s [build script](scripts/build_droidian_oppo_img.sh) describes how the base filesystem is prepared. This build uses the filename `/usr/local/sbin/bb` for BusyBox and references it in `oppo-entry.sh`.

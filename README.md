@@ -1,8 +1,10 @@
 # Oppo A31 (2020) — Halium 9.0 Port (Ubuntu Touch / Droidian)
 
-**[Boot image guide](BOOT-GUIDE.md)** · [Download boot images and checksums](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.1.0-alpha.1)
+**[Boot image guide](BOOT-GUIDE.md)** · [Download v7 boot image (Waydroid + persistent)](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.2.0-alpha.1) · [Download v5 recovery / earlier boot images](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.1.0-alpha.1)
 
 **[Droidian system guide](SYSTEM-GUIDE.md)** · [Download the system image and checksums](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/system-v0.1.0-alpha.1)
+
+**[Waydroid + Play Store guide](WAYDROID.md)** · [Setup script](scripts/setup_waydroid_oppo.sh)
 
 The **default Droidian password** for this build is `1234`. Change it after first login with `passwd`. Changing the password does not secure the unauthenticated Telnet shell.
 
@@ -25,6 +27,7 @@ The Oppo A31 test phone runs **Droidian 101** on **Linux 4.9.117 (ARM64)**. The 
 | Audio | The system detected playback and capture devices. Speaker and microphone operation still need testing. |
 | Flashlight | The device node was present. Light output was not tested. |
 | Android container | Running despite the network bridge failure below |
+| Waydroid (Android 13 + Play Store) | Verified on `v7` boot image (`HALIUM_9`, static `anbox-*` binder nodes) with PowerVR Rogue GE8320 hardware acceleration (`OpenGL ES 3.2 build 1.10@5130912`), internet/DNS (`192.168.240.112`), and GAPPS (`com.android.vending`, `com.google.android.gms`, `com.google.android.gsf`). See [WAYDROID.md](WAYDROID.md). |
 
 ### Known issues and limitations
 
@@ -35,14 +38,15 @@ The service failures below describe this boot. Their causes and whether they per
 | Fingerprint | The fingerprint daemon (`droidian-fpd.service`) failed. |
 | NFC | The NFC daemon (`nfcd.service`) failed. NFC hardware support is unconfirmed. |
 | LXC networking | The network bridge setup service (`lxc-net.service`) failed. Container connectivity was not tested. |
-| Power key | Working again on the test phone after restoring `oppo-powerkey.service` and waking the display. The screen previously flashed on and off. Reliability after a reboot remains untested. |
+| Power key | Updated `oppo-powerkey.py` (in [make_droidian_boot.sh](scripts/make_droidian_boot.sh)) to read live backlight brightness, absorb `<20 ms` bounce / `<0.55 s` double-taps, serialize `org.gnome.ScreenSaver.SetActive`, and shorten wake/off guards. |
+| Waydroid camera | Not supported out of the box (no `/dev/video*` or `v4l2loopback` in `kernel-4.9`; host camera uses MediaTek `camerahalserver` on `/dev/hwbinder`). Droidian's native `droidian-camera` still works on the host. |
 | Camera service CPU use | With the camera app closed, `camerahalserver` used 74–78% of one CPU core. After a service restart, it measured 0% in two six-second samples. Long-term CPU use and the effect on scrolling remain unverified. |
 | Automatic 4G/LTE connection | The quick settings toggle alone did not connect in earlier tests. See [manual Python activation](#mobile-data). |
 | Auxiliary cameras | The active camera configuration excluded IDs 1, 2 and 3, matching the [boot script](scripts/make_droidian_boot.sh#L337-L345). |
 
 **Still to test** — Voice calls, SMS, dual-SIM operation, front and rear camera capture, GPS, automatic rotation and suspend/resume.
 
-**Security limitation** — The [Droidian v6 boot image](BOOT-GUIDE.md#1-choose-one-image) starts an unauthenticated Telnet shell. Keep the test device isolated from shared networks.
+**Security limitation** — The [Droidian v5 and v7 boot images](BOOT-GUIDE.md#1-choose-one-image) start an unauthenticated Telnet shell. Keep the test device isolated from shared networks.
 
 ### Device photos
 
@@ -84,6 +88,9 @@ From live `fastboot getvar all` and `C:\Users\Unrealmac\Downloads\boot.img`:
 - `kernel/halium-op4c7d.config` — Kernel 4.9 config fragment for Halium 9.0 (AppArmor, cgroups, namespaces, binder/ashmem, systemd, USB RNDIS)
 - `scripts/extract_bootinfo.py` — Zero-dependency `boot.img` v0/v1/v2 header parser & `deviceinfo` updater
 - `scripts/pack_bootimg.py` — Zero-dependency `boot.img` v0/v1 packer driven by `deviceinfo`
+- `scripts/pack_waydroid_v7.py` — Packs `halium-boot-droidian-btwifi-v7.img` with static `anbox-*` binder nodes for Waydroid
+- `scripts/setup_waydroid_oppo.sh` — Configures Waydroid on Droidian (`waydroid-net.sh`, PowerVR EGL/gralloc bind-mounts, `ccodec=0`, Phosh shortcut)
+- `WAYDROID.md` — Waydroid Android 13, PowerVR Rogue GE8320, GAPPS/Play Store, and shortcut guide
 - `scripts/build_halium.sh` — Builds `Image.gz-dtb` cleanly in `~/cph2015-halium/out` using your existing WSL2 `~/cph2015-build/oppo-a31/kernel-4.9`
 - `scripts/check_device.ps1` — Captures `fastboot getvar all` and ADB diagnostics into `backup/`
 - `.github/workflows/build.yml` — Optional GitHub Actions cloud build

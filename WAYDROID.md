@@ -1,6 +1,8 @@
 # Waydroid on Oppo A31 (CPH2015 / MT6765, Droidian 101 / Halium 9)
 
-Verified setup for running **Waydroid** (LineageOS 20 / Android 13, `HALIUM_9` mode) with **PowerVR Rogue GE8320 hardware acceleration** and **Google Play Store (GAPPS)** on the Oppo A31 (`kernel-4.9`, `v7` boot image).
+Verified setup for running **Waydroid** (LineageOS 20 / Android 13, `HALIUM_9` mode) with **PowerVR Rogue GE8320 hardware acceleration** and **Google Play Store (GAPPS)** on the Oppo A31 (`kernel-4.9`, [`v7` boot image](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.2.0-alpha.1)).
+
+> Automated script: run [`scripts/setup_waydroid_oppo.sh`](scripts/setup_waydroid_oppo.sh) as root on the phone after installing Waydroid packages and running `waydroid init`.
 
 ## 1. Boot Image (`v7` Static Binder Nodes)
 
