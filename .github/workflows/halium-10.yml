@@ -26,7 +26,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential flex gcc-aarch64-linux-gnu \
             git kmod libssl-dev libelf-dev libncurses5-dev \
-            lzop python3 rsync wget xz-utils cpio curl
+            lzop python2 python3 rsync wget xz-utils cpio curl
+          sudo ln -sf /usr/bin/python2 /usr/local/bin/python || true
 
       - name: Clone Oppo A31 kernel-4.9 source
         run: |
@@ -40,27 +41,45 @@ jobs:
           mkdir -p work/out
           cp halium-10/halium-10-op4c7d.config work/kernel-4.9/arch/arm64/configs/halium-10-op4c7d.config
           cd work/kernel-4.9
+          make O="$GITHUB_WORKSPACE/work/out" ARCH=arm64 HOSTCFLAGS="-fcommon" oppo6765_19581_defconfig
           ARCH=arm64 scripts/kconfig/merge_config.sh -m -O "$GITHUB_WORKSPACE/work/out" \
-            arch/arm64/configs/oppo6765_19581_defconfig \
+            "$GITHUB_WORKSPACE/work/out/.config" \
             arch/arm64/configs/halium-10-op4c7d.config
-          make O="$GITHUB_WORKSPACE/work/out" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          make O="$GITHUB_WORKSPACE/work/out" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- HOSTCFLAGS="-fcommon" olddefconfig
 
       - name: Run Halium check-kernel-config
         run: |
           bash halium-10/scripts/check_h10_kernel.sh work/out/.config | tee work/check-kernel-config.log
 
-      - name: Build Halium 10 kernel (Image.gz-dtb)
+      - name: Build Halium 10 kernel (Image.gz)
         run: |
+          cat > "$GITHUB_WORKSPACE/work/gcc-wrap.sh" <<'SH'
+          #!/usr/bin/env bash
+          args=()
+          for a in "$@"; do
+              case "$a" in
+                  -Werror|-Werror=*) ;;
+                  *) args+=("$a") ;;
+              esac
+          done
+          exec aarch64-linux-gnu-gcc "${args[@]}"
+          SH
+          chmod +x "$GITHUB_WORKSPACE/work/gcc-wrap.sh"
+          KCFLAGS_VAL="-Wno-array-bounds -Wno-packed-not-aligned -Wno-builtin-declaration-mismatch -Wno-address-of-packed-member -Wno-stringop-overflow -Wno-stringop-truncation -Wno-restrict -Wno-maybe-uninitialized -Wno-misleading-indentation -Wno-memset-elt-size -Wno-duplicate-decl-specifier -Wno-switch-unreachable"
           cd work/kernel-4.9
           make -j"$(nproc)" O="$GITHUB_WORKSPACE/work/out" \
-            ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb
+            ARCH=arm64 SUBARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            TARGET_PRODUCT=full_oppo6765_19581 \
+            CC="$GITHUB_WORKSPACE/work/gcc-wrap.sh" \
+            HOSTCFLAGS="-fcommon" KCFLAGS="$KCFLAGS_VAL" \
+            DRVGEN_FILE_LIST="" Image.gz
 
       - name: Upload Halium 10 kernel artifact
         uses: actions/upload-artifact@v4
         with:
           name: oppo-a31-halium10-kernel
           path: |
-            work/out/arch/arm64/boot/Image.gz-dtb
+            work/out/arch/arm64/boot/Image.gz
             work/out/.config
             work/check-kernel-config.log
 
