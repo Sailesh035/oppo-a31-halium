@@ -29,7 +29,9 @@ jobs:
             git kmod libssl-dev libelf-dev libncurses5-dev \
             lzop patch python2 python3 rsync wget xz-utils cpio curl
           sudo ln -sf /usr/bin/python2 /usr/local/bin/python || true
+          ls -la /usr/bin/python* /usr/local/bin/python* || true
           python --version
+          python2 --version
 
       - name: Clone Oppo A31 kernel-4.9 source
         run: |
@@ -37,6 +39,12 @@ jobs:
           git clone --depth 1 https://github.com/oppo-source/A31.git work/a31-src
           mv work/a31-src/kernel-4.9 work/kernel-4.9
           rm -rf work/a31-src
+          echo "=== DrvGen.py shebang ==="
+          head -n 2 work/kernel-4.9/tools/dct/DrvGen.py
+          echo "=== drvgen.mk python calls ==="
+          grep -n "python\|DrvGen" work/kernel-4.9/scripts/drvgen/drvgen.mk || true
+          find work/kernel-4.9/tools/dct -name '*.py' -exec sed -i '1s|^#!.*python.*|#!/usr/bin/python2|' {} +
+          head -n 2 work/kernel-4.9/tools/dct/DrvGen.py
 
       - name: Apply ignore-skip_initramfs patch for A31 SAR bootloader
         run: |
