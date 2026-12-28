@@ -15,7 +15,7 @@ The **default Droidian password** for this build is `1234`. Change it after firs
 | `droidian-oppo.simg.xz` | XZ archive containing the Android sparse system image |
 | `SYSTEM-SHA256SUMS` | SHA-256 digests for the archive and extracted file |
 
-The system image is separate from the [boot images](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.2.0-alpha.1). It contains no stock firmware, vendor partition, personal userdata or device-specific overlay backup. It cannot boot on its own. For Waydroid + Play Store changes applied on top of this base system image, see [WAYDROID.md](WAYDROID.md) and [scripts/setup_waydroid_oppo.sh](scripts/setup_waydroid_oppo.sh).
+The system image is separate from the [boot images](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v1.0.0). It contains no stock firmware, vendor partition, personal userdata or device-specific overlay backup. It cannot boot on its own. For Waydroid + Play Store changes applied on top of this base system image, see [WAYDROID.md](WAYDROID.md) and [scripts/setup_waydroid_oppo.sh](scripts/setup_waydroid_oppo.sh). For a combined TWRP/OrangeFox flashable ZIP, see `droidian-oppo-a31-v7-full-recovery.zip` in [v1.0.0](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v1.0.0) (built by [scripts/build_recovery_zip.py](scripts/build_recovery_zip.py)).
 
 ## Verify and unpack
 

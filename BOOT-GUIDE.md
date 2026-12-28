@@ -1,6 +1,6 @@
 # Oppo A31 (2020) boot image guide
 
-[Download the v0.2.0-alpha.1 (v7 Waydroid) assets](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.2.0-alpha.1) · [Download the v0.1.0-alpha.1 (v5 recovery) assets](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.1.0-alpha.1) · [Waydroid guide](WAYDROID.md) · [Device configuration](deviceinfo) · [Build notes](README.md)
+[Download the v1.0.0 release (v7 boot + recovery ZIPs)](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v1.0.0) · [Download the v0.1.0-alpha.1 (v5 recovery) assets](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.1.0-alpha.1) · [Waydroid guide](WAYDROID.md) · [Device configuration](deviceinfo) · [Build notes](README.md)
 
 **Experimental developer builds for `oppo6765_19581` (OP4C7D).** These files contain no complete phone OS or stock recovery image. The release checks covered header layout, sizes, ramdisk contents where present and SHA-256 hashes. See the [current hardware status and device photos](README.md#hardware-status) for results from the test device. These results have not been verified for each image in this release.
 
@@ -8,7 +8,9 @@
 
 | Asset | Release | Bytes | Intended use |
 | --- | --- | ---: | --- |
-| `halium-boot-droidian-btwifi-v7.img` | `v0.2.0-alpha.1` | 18,665,472 | **Recommended for daily testing with Waydroid.** Persistent `userdata` (`mmcblk0p40`) overlay, Wi-Fi 2.4/5 GHz, Bluetooth 5.0, slot 1 4G LTE auto-init, MDP/CMDQ camera ioctl fix, non-blocking power-key toggle, and extra static binder nodes (`anbox-binder`, `anbox-hwbinder`, `anbox-vndbinder`) for [Waydroid](WAYDROID.md). |
+| `droidian-oppo-a31-v7-full-recovery.zip` | `v1.0.0` | 1,536,049,996 | TWRP/OrangeFox full flashable ZIP (`boot v7` + Droidian base `system` as gzipped raw ext4; no `simg2img` required; includes `extras/setup_waydroid_oppo.sh` and `extras/WAYDROID.md`). Uses string comparison for 32-bit recovery shells; `boot.img` flash verified on OrangeFox, full `system` stream flash pending final test. |
+| `droidian-oppo-a31-v7-boot-recovery.zip` | `v1.0.0` | 18,672,430 | TWRP/OrangeFox boot-only flashable ZIP (`boot v7` + Waydroid setup extras). |
+| `halium-boot-droidian-btwifi-v7.img` | `v1.0.0` | 18,665,472 | **Recommended for daily testing with Waydroid.** Persistent `userdata` (`mmcblk0p40`) overlay, Wi-Fi 2.4/5 GHz, Bluetooth 5.0, slot 1 4G LTE auto-init, MDP/CMDQ camera ioctl fix, non-blocking power-key toggle, and extra static binder nodes (`anbox-binder`, `anbox-hwbinder`, `anbox-vndbinder`) for [Waydroid](WAYDROID.md). |
 | `halium-boot-droidian-btwifi-v5.img` | `v0.1.0-alpha.1` | 18,665,472 | Recovery / stateless testing. Same kernel and fixes as `v7`, but uses a 1.5 GiB `tmpfs` (RAM) overlay (does not mount `userdata`) and does not expose `anbox-*` binder nodes. |
 | `halium-boot-initrd.img` | `v0.1.0-alpha.1` | 17,039,360 | Inspect early userspace with a gzip initramfs. This is the smaller `out/halium-boot.img` renamed for clarity. A compatible root filesystem is needed for a full OS boot. |
 | `halium-boot-kernel-only.img` | `v0.1.0-alpha.1` | 11,911,168 | Kernel and device tree in an Android boot container. No ramdisk. For kernel comparison or repacking only. |

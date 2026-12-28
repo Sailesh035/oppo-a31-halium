@@ -1,6 +1,6 @@
 # Oppo A31 (2020) — Halium 9.0 Port (Ubuntu Touch / Droidian)
 
-**[Boot image guide](BOOT-GUIDE.md)** · [Download v7 boot image (Waydroid + persistent)](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.2.0-alpha.1) · [Download v5 recovery / earlier boot images](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.1.0-alpha.1)
+**[Boot image guide](BOOT-GUIDE.md)** · [Download v1.0.0 release (v7 boot + recovery ZIPs)](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v1.0.0) · [v5 recovery / earlier boot images](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/v0.1.0-alpha.1)
 
 **[Droidian system guide](SYSTEM-GUIDE.md)** · [Download the system image and checksums](https://github.com/Sailesh035/oppo-a31-halium/releases/tag/system-v0.1.0-alpha.1)
 
@@ -89,6 +89,7 @@ From live `fastboot getvar all` and `C:\Users\Unrealmac\Downloads\boot.img`:
 - `scripts/pack_bootimg.py` — Zero-dependency `boot.img` v0/v1 packer driven by `deviceinfo`
 - `scripts/pack_waydroid_v7.py` — Packs `halium-boot-droidian-btwifi-v7.img` with static `anbox-*` binder nodes for Waydroid
 - `scripts/setup_waydroid_oppo.sh` — Configures Waydroid on Droidian (`waydroid-net.sh`, PowerVR EGL/gralloc bind-mounts, `ccodec=0`, Phosh shortcut)
+- `scripts/build_recovery_zip.py` — Builds TWRP/OrangeFox flashable ZIPs (boot-only and full `boot v7` + gzipped raw ext4 `system`)
 - `WAYDROID.md` — Waydroid Android 13, PowerVR Rogue GE8320, GAPPS/Play Store, and shortcut guide
 - `scripts/build_halium.sh` — Builds `Image.gz-dtb` cleanly in `~/cph2015-halium/out` using your existing WSL2 `~/cph2015-build/oppo-a31/kernel-4.9`
 - `scripts/check_device.ps1` — Captures `fastboot getvar all` and ADB diagnostics into `backup/`
