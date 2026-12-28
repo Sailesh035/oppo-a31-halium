@@ -135,7 +135,47 @@ set_prop ro.hardware.gralloc mt6765
 set_prop ro.hardware.egl mtk
 set_prop debug.stagefright.ccodec 0
 
-echo "[6/7] Installing /usr/local/bin/waydroid-ui and Phosh desktop shortcut..."
+echo "[6/8] Installing Play Store WebView camera crash guard..."
+cat <<'SH' > /usr/local/sbin/oppo-waydroid-playstore-fix.sh
+#!/bin/sh
+# Prevents WebViewGoogle 111 VideoCaptureFactory.getDeviceName() NullPointerException
+# on Oppo A31 camera metadata (1 of 5 cameras lacks android.lens.facing) during
+# Google Play Store Sign-In (MinuteMaidActivity).
+while true; do
+    WDPID="$(lxc-info -P /var/lib/waydroid/lxc -n waydroid -pH 2>/dev/null || true)"
+    if [ -n "$WDPID" ]; then
+        CS="$(nsenter -t "$WDPID" -m -p -i -u -n -- /system/bin/getprop init.svc.cameraserver 2>/dev/null || true)"
+        if [ "$CS" = "running" ]; then
+            nsenter -t "$WDPID" -m -p -i -u -n -- /system/bin/setprop ctl.stop cameraserver 2>/dev/null || true
+            nsenter -t "$WDPID" -m -p -i -u -n -- /system/bin/pm revoke com.google.android.gms android.permission.CAMERA 2>/dev/null || true
+            nsenter -t "$WDPID" -m -p -i -u -n -- /system/bin/cmd appops set com.google.android.gms CAMERA ignore 2>/dev/null || true
+            nsenter -t "$WDPID" -m -p -i -u -n -- /system/bin/cmd appops set com.android.vending CAMERA ignore 2>/dev/null || true
+        fi
+    fi
+    sleep 5
+done
+SH
+chmod 755 /usr/local/sbin/oppo-waydroid-playstore-fix.sh
+
+cat <<'SVC' > /etc/systemd/system/oppo-waydroid-playstore-fix.service
+[Unit]
+Description=Keep Waydroid cameraserver stopped for WebView 111 Play Store Sign-In
+After=waydroid-container.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/oppo-waydroid-playstore-fix.sh
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+SVC
+systemctl daemon-reload
+systemctl enable oppo-waydroid-playstore-fix.service
+systemctl restart oppo-waydroid-playstore-fix.service || true
+
+echo "[7/8] Installing /usr/local/bin/waydroid-ui and Phosh desktop shortcut..."
 cat <<'SH' > /usr/local/bin/waydroid-ui
 #!/bin/sh
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
@@ -170,7 +210,7 @@ chmod 644 /home/droidian/.local/share/applications/Waydroid.desktop
 su -s /bin/sh droidian -c "update-desktop-database /home/droidian/.local/share/applications" 2>/dev/null || true
 gtk-update-icon-cache -f -t /usr/share/icons/hicolor 2>/dev/null || true
 
-echo "[7/7] Done."
+echo "[8/8] Done."
 echo "Next steps:"
 echo "  - Restart waydroid-container.service (and phosh.service if Waydroid was just installed)."
 echo "  - For Google Play Store (GAPPS), place system.img at /var/lib/waydroid/images/system.img,"

@@ -22,6 +22,8 @@ REPO = Path(r"C:\Users\Unrealmac\source\repos\oppo-a31-halium")
 BOOT_IMG = REPO / "out" / "halium-boot-droidian-btwifi-v7.img"
 SYSTEM_SIMG = REPO / "out" / "system-release" / "droidian-oppo.simg"
 WAYDROID_SH = REPO / "scripts" / "setup_waydroid_oppo.sh"
+OPT_SH = REPO / "scripts" / "optimize_oppo.sh"
+SETUP_ALL_SH = REPO / "scripts" / "setup_all_oppo.sh"
 WAYDROID_MD = REPO / "WAYDROID.md"
 OUT_DIR = REPO / "out" / "recovery-zips"
 
@@ -204,11 +206,20 @@ unzip -p "$ZIPFILE" boot.img | dd of="$BOOT_DEV" bs=1048576 || abort "Failed fla
 sync
 ui_print "- Boot flashed OK."
 {sys_block}
+# Copy post-boot setup scripts to /data/oppo-setup when /data is mounted
+if [ -d /data ]; then
+    mkdir -p /data/oppo-setup
+    for f in setup_all_oppo.sh setup_waydroid_oppo.sh optimize_oppo.sh WAYDROID.md; do
+        unzip -p "$ZIPFILE" "extras/$f" > "/data/oppo-setup/$f" 2>/dev/null || true
+    done
+    chmod 755 /data/oppo-setup/*.sh 2>/dev/null || true
+    ui_print "- Copied setup scripts to /data/oppo-setup/"
+fi
 ui_print "=========================================="
 ui_print " Done! Reboot to System."
 ui_print " Default Droidian password: 1234"
-ui_print " Waydroid setup: see WAYDROID.md /"
-ui_print "   setup_waydroid_oppo.sh in this zip."
+ui_print " After boot, run:"
+ui_print "   sudo sh /userdata/oppo-setup/setup_all_oppo.sh"
 ui_print "=========================================="
 exit 0
 '''
@@ -235,7 +246,9 @@ def write_recovery_zip(
         zf.writestr(zi_us, updater_script, compress_type=zipfile.ZIP_DEFLATED)
 
         zf.write(BOOT_IMG, "boot.img", compress_type=zipfile.ZIP_STORED)
+        zf.write(SETUP_ALL_SH, "extras/setup_all_oppo.sh", compress_type=zipfile.ZIP_DEFLATED)
         zf.write(WAYDROID_SH, "extras/setup_waydroid_oppo.sh", compress_type=zipfile.ZIP_DEFLATED)
+        zf.write(OPT_SH, "extras/optimize_oppo.sh", compress_type=zipfile.ZIP_DEFLATED)
         zf.write(WAYDROID_MD, "extras/WAYDROID.md", compress_type=zipfile.ZIP_DEFLATED)
 
         if flash_system and sys_gz is not None:
