@@ -24,7 +24,7 @@ TARGET_BOOTLOADER_BOARD_NAME := oppo6765_19581
 TARGET_NO_BOOTLOADER := true
 
 # Kernel (official oppo-source/A31 kernel-4.9.117 + MDP/CMDQ camera fix + Halium 10 config)
-TARGET_KERNEL_SOURCE := kernel/oppo/CPH2015
+TARGET_KERNEL_SOURCE := kernel/oppo/CPH2015/kernel-4.9
 TARGET_KERNEL_CONFIG := oppo6765_19581_defconfig
 TARGET_KERNEL_ADDITIONAL_CONFIG := halium-10-op4c7d.config
 BOARD_KERNEL_IMAGE_NAME := Image.gz-dtb

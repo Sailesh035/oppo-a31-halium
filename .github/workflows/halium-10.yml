@@ -4,17 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Build mode: kernel (free runner) or full-halium10 (>=150 GB runner)"
+        description: "Build mode: boot (free runner: Image.gz-dtb + halium-boot.img), kernel, or full-halium10 (>=120 GB runner)"
         required: true
-        default: kernel
+        default: boot
         type: choice
         options:
+          - boot
           - kernel
           - full-halium10
 
 jobs:
   kernel:
-    if: inputs.mode == 'kernel' || github.event_name == 'workflow_dispatch' && inputs.mode != 'full-halium10'
+    if: inputs.mode != 'full-halium10'
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
@@ -26,8 +27,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential flex gcc-aarch64-linux-gnu \
             git kmod libssl-dev libelf-dev libncurses5-dev \
-            lzop python2 python3 rsync wget xz-utils cpio curl
+            lzop patch python2 python3 rsync wget xz-utils cpio curl
           sudo ln -sf /usr/bin/python2 /usr/local/bin/python || true
+          python --version
 
       - name: Clone Oppo A31 kernel-4.9 source
         run: |
@@ -35,6 +37,12 @@ jobs:
           git clone --depth 1 https://github.com/oppo-source/A31.git work/a31-src
           mv work/a31-src/kernel-4.9 work/kernel-4.9
           rm -rf work/a31-src
+
+      - name: Apply ignore-skip_initramfs patch for A31 SAR bootloader
+        run: |
+          cd work/kernel-4.9
+          patch -p1 < "$GITHUB_WORKSPACE/patches/0001-ignore-skip_initramfs.patch"
+          grep -n -C 3 "skip_initramfs_param\|Halium 9.0 SAR" init/initramfs.c
 
       - name: Merge Halium 10 config and run olddefconfig
         run: |
@@ -45,13 +53,17 @@ jobs:
           ARCH=arm64 scripts/kconfig/merge_config.sh -m -O "$GITHUB_WORKSPACE/work/out" \
             "$GITHUB_WORKSPACE/work/out/.config" \
             arch/arm64/configs/halium-10-op4c7d.config
+          scripts/config --file "$GITHUB_WORKSPACE/work/out/.config" \
+            -d RT_GROUP_SCHED -d FW_LOADER_USER_HELPER -d ANDROID_LOW_MEMORY_KILLER || true
           make O="$GITHUB_WORKSPACE/work/out" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- HOSTCFLAGS="-fcommon" olddefconfig
+          echo "=== Post-olddefconfig check for disabled flags ==="
+          grep -E 'CONFIG_(RT_GROUP_SCHED|FW_LOADER_USER_HELPER|ANDROID_LOW_MEMORY_KILLER)' "$GITHUB_WORKSPACE/work/out/.config" || true
 
       - name: Run Halium check-kernel-config
         run: |
           bash halium-10/scripts/check_h10_kernel.sh work/out/.config | tee work/check-kernel-config.log
 
-      - name: Build Halium 10 kernel (Image.gz)
+      - name: Build Halium 10 kernel (Image.gz-dtb)
         run: |
           cat > "$GITHUB_WORKSPACE/work/gcc-wrap.sh" <<'SH'
           #!/usr/bin/env bash
@@ -66,15 +78,82 @@ jobs:
           SH
           chmod +x "$GITHUB_WORKSPACE/work/gcc-wrap.sh"
           KCFLAGS_VAL="-Wno-array-bounds -Wno-packed-not-aligned -Wno-builtin-declaration-mismatch -Wno-address-of-packed-member -Wno-stringop-overflow -Wno-stringop-truncation -Wno-restrict -Wno-maybe-uninitialized -Wno-misleading-indentation -Wno-memset-elt-size -Wno-duplicate-decl-specifier -Wno-switch-unreachable"
+          TARGET="Image.gz-dtb"
+          if [ "${{ inputs.mode }}" = "kernel" ]; then
+            TARGET="Image.gz"
+          fi
           cd work/kernel-4.9
-          make -j"$(nproc)" O="$GITHUB_WORKSPACE/work/out" \
-            ARCH=arm64 SUBARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-            TARGET_PRODUCT=full_oppo6765_19581 \
-            CC="$GITHUB_WORKSPACE/work/gcc-wrap.sh" \
-            HOSTCFLAGS="-fcommon" KCFLAGS="$KCFLAGS_VAL" \
-            DRVGEN_FILE_LIST="" Image.gz
+          if [ "$TARGET" = "Image.gz-dtb" ]; then
+            make -j"$(nproc)" O="$GITHUB_WORKSPACE/work/out" \
+              ARCH=arm64 SUBARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+              TARGET_PRODUCT=full_oppo6765_19581 \
+              CC="$GITHUB_WORKSPACE/work/gcc-wrap.sh" \
+              HOSTCFLAGS="-fcommon" KCFLAGS="$KCFLAGS_VAL" \
+              Image.gz-dtb
+            ls -lh "$GITHUB_WORKSPACE/work/out/arch/arm64/boot/"
+          else
+            make -j"$(nproc)" O="$GITHUB_WORKSPACE/work/out" \
+              ARCH=arm64 SUBARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+              TARGET_PRODUCT=full_oppo6765_19581 \
+              CC="$GITHUB_WORKSPACE/work/gcc-wrap.sh" \
+              HOSTCFLAGS="-fcommon" KCFLAGS="$KCFLAGS_VAL" \
+              DRVGEN_FILE_LIST="" Image.gz
+          fi
+
+      - name: Download Halium initramfs and pack halium-boot-h10-op4c7d.img
+        if: inputs.mode == 'boot'
+        run: |
+          INITRD_URL="https://github.com/Halium/initramfs-tools-halium/releases/download/continuous/initrd.img-touch-arm64"
+          curl -fSL "$INITRD_URL" -o work/initrd.img-touch-arm64
+          curl -fSL "${INITRD_URL}.sha256" -o work/initrd.img-touch-arm64.sha256
+          (cd work && sha256sum -c initrd.img-touch-arm64.sha256)
+
+          python3 scripts/pack_bootimg.py \
+            --deviceinfo halium-10/deviceinfo \
+            --kernel work/out/arch/arm64/boot/Image.gz-dtb \
+            --ramdisk work/initrd.img-touch-arm64 \
+            -o work/halium-boot-h10-op4c7d.img
+
+          python3 - <<'PY'
+          import struct, pathlib
+          p = pathlib.Path("work/halium-boot-h10-op4c7d.img")
+          b = p.read_bytes()
+          assert len(b) <= 32 * 1024 * 1024, f"boot.img exceeds 32 MiB: {len(b)}"
+          magic, ksize, kaddr, rsize, raddr, ssize, saddr, taddr, page, hdrv, osver = struct.unpack_from("<8s10I", b, 0)
+          assert magic == b"ANDROID!", f"Bad magic: {magic!r}"
+          assert hdrv == 1 and page == 2048, f"Unexpected hdrv={hdrv} page={page}"
+          kblob = b[page:page + ksize]
+          dtb_off = kblob.find(b"\xd0\x0d\xfe\xed")
+          assert dtb_off > 0, "No appended DTB (0xd00dfeed) found in Image.gz-dtb"
+          a = (osver >> 25) & 0x7F
+          bb = (osver >> 18) & 0x7F
+          c = (osver >> 11) & 0x7F
+          y = ((osver >> 4) & 0x7F) + 2000
+          m = osver & 0x0F
+          print(f"Verified {p} ({len(b)} bytes)")
+          print(f"  header_v={hdrv} page={page} os={a}.{bb}.{c} patch={y}-{m:02d}")
+          print(f"  kernel={ksize} B (DTB at +{dtb_off}, {ksize - dtb_off} B) ramdisk={rsize} B")
+          print(f"  kaddr={hex(kaddr)} raddr={hex(raddr)} taddr={hex(taddr)}")
+          PY
+
+          (cd work && sha256sum halium-boot-h10-op4c7d.img initrd.img-touch-arm64 > SHA256SUMS && \
+            sha256sum out/arch/arm64/boot/Image.gz-dtb >> SHA256SUMS && cat SHA256SUMS)
+
+      - name: Upload Halium 10 boot artifact
+        if: inputs.mode == 'boot'
+        uses: actions/upload-artifact@v4
+        with:
+          name: oppo-a31-halium10-boot
+          path: |
+            work/halium-boot-h10-op4c7d.img
+            work/out/arch/arm64/boot/Image.gz-dtb
+            work/initrd.img-touch-arm64
+            work/out/.config
+            work/check-kernel-config.log
+            work/SHA256SUMS
 
       - name: Upload Halium 10 kernel artifact
+        if: inputs.mode == 'kernel'
         uses: actions/upload-artifact@v4
         with:
           name: oppo-a31-halium10-kernel
@@ -95,7 +174,7 @@ jobs:
           FREE_GB=$(df -BG --output=avail "$GITHUB_WORKSPACE" | tail -n 1 | tr -dc '0-9')
           echo "Available disk: ${FREE_GB} GB"
           if [ "$FREE_GB" -lt 120 ]; then
-            echo "::error::Full halium-10.0 sync requires >= 120 GB free disk (found ${FREE_GB} GB). Use a larger/self-hosted runner or run mode=kernel."
+            echo "::error::Full halium-10.0 sync requires >= 120 GB free disk (found ${FREE_GB} GB). Use a larger/self-hosted runner or run mode=boot."
             exit 1
           fi
 
@@ -106,9 +185,10 @@ jobs:
             bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
             git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev \
             lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev \
-            libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool \
-            squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 \
+            libssl-dev libxml2 libxml2-utils lzop patch pngcrush rsync schedtool \
+            squashfs-tools xsltproc zip zlib1g-dev python2 python3 \
             gcc-aarch64-linux-gnu repo
+          sudo ln -sf /usr/bin/python2 /usr/local/bin/python || true
 
       - name: Sync Halium 10.0 source
         run: |
@@ -125,10 +205,15 @@ jobs:
           cp -r halium-10/vendor/oppo/CPH2015 "$HOME/halium-10/vendor/oppo/"
           cp halium-10/halium-10-op4c7d.config \
             "$HOME/halium-10/kernel/oppo/CPH2015/kernel-4.9/arch/arm64/configs/"
+          (cd "$HOME/halium-10/kernel/oppo/CPH2015/kernel-4.9" && \
+            patch -p1 < "$GITHUB_WORKSPACE/patches/0001-ignore-skip_initramfs.patch")
 
       - name: Build halium-boot and systemimage
         run: |
           cd "$HOME/halium-10"
+          export HOSTCFLAGS="-fcommon"
+          export TARGET_PRODUCT="full_oppo6765_19581"
+          export DRVGEN_FILE_LIST=""
           set +u
           source build/envsetup.sh
           breakfast CPH2015
