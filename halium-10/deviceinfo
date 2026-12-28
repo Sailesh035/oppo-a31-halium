@@ -1,0 +1,60 @@
+# Halium 10.0 deviceinfo for Oppo A31 (2020) — CPH2015 / CPH2073 / CPH2081 / CPH2029 / CPH2031
+# Internal target: oppo6765_19581 (OP4C7D) | SoC: MediaTek MT6765 (Helio P35) | Kernel: 4.9.117
+# Path A skeleton: Halium 10.0 (Android 10 / VNDK 29) container using A31's Android 9.0 vendor blobs.
+
+deviceinfo_name="Oppo A31 (2020) [Halium 10]"
+deviceinfo_manufacturer="OPPO"
+deviceinfo_codename="oppo6765_19581"
+deviceinfo_arch="aarch64"
+
+# Halium / Android base
+deviceinfo_halium_version="10"
+deviceinfo_use_overlaystore="true"
+
+# Kernel source (official Oppo A31 kernel-4.9.117)
+deviceinfo_kernel_source="https://github.com/oppo-source/A31.git"
+deviceinfo_kernel_source_branch="main"
+deviceinfo_kernel_defconfig="oppo6765_19581_defconfig halium-10-op4c7d.config"
+deviceinfo_kernel_image_name="Image.gz-dtb"
+deviceinfo_kernel_clang_compile="false"
+deviceinfo_kernel_apply_overlay="false"
+
+# Boot image parameters — verified from stock CPH2015 boot.img
+deviceinfo_bootimg_header_version="1"
+deviceinfo_bootimg_os_version="10.0.0"
+deviceinfo_bootimg_os_patch_level="2022-01"
+deviceinfo_bootimg_board=""
+deviceinfo_bootimg_cmdline="bootopt=64S3,32N2,64N2 androidboot.hardware=mt6765 androidboot.selinux=permissive apparmor=1 security=apparmor binder.devices=binder,hwbinder,vndbinder,anbox-binder,anbox-hwbinder,anbox-vndbinder"
+deviceinfo_bootimg_dtb=""
+deviceinfo_bootimg_qcdt="false"
+deviceinfo_bootimg_append_vbmeta="false"
+deviceinfo_bootimg_tailtype=""
+
+# Flash offsets & page size — verified from stock boot.img header
+deviceinfo_flash_pagesize="2048"
+deviceinfo_flash_offset_base="0x40078000"
+deviceinfo_flash_offset_kernel="0x00008000"
+deviceinfo_flash_offset_ramdisk="0x11a88000"
+deviceinfo_flash_offset_second="0x00f00000"
+deviceinfo_flash_offset_tags="0x07808000"
+deviceinfo_flash_offset_dtb=""
+
+# Display / UI scaling (720x1600 HD+ IPS, ~269 ppi)
+deviceinfo_grid_unit="18"
+deviceinfo_screen_width="720"
+deviceinfo_screen_height="1600"
+
+# Static non-dynamic partitions
+deviceinfo_system_partition="system"
+deviceinfo_vendor_partition="vendor"
+deviceinfo_userdata_partition="userdata"
+deviceinfo_boot_partition="boot"
+deviceinfo_dtbo_partition="dtbo"
+deviceinfo_ramdisk_compression="gzip"
+deviceinfo_rootfs_image_sector_size="512"
+
+# USB networking defaults for early-boot debugging (RNDIS)
+deviceinfo_usb_idVendor="0x22d9"
+deviceinfo_usb_idProduct="0x2769"
+deviceinfo_usb_product_string="Oppo A31 (Halium 10)"
+deviceinfo_usb_manufacturer_string="OPPO"

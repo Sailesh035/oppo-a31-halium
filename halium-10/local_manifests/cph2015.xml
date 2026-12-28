@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <!-- Local manifest for Halium 10.0 (Android 10) build tree:
+       cp halium-10/local_manifests/cph2015.xml .repo/local_manifests/cph2015.xml -->
+  <project name="oppo-source/A31" path="kernel/oppo/CPH2015" remote="github" revision="main" clone-depth="1" />
+  <!-- Copy halium-10/device/oppo/CPH2015 and halium-10/vendor/oppo/CPH2015 into your tree,
+       or replace with your own GitHub repos once pushed separately. -->
+</manifest>

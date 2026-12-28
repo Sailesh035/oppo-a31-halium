@@ -1,0 +1,124 @@
+name: Build Oppo A31 Halium 10.0
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Build mode: kernel (free runner) or full-halium10 (>=150 GB runner)"
+        required: true
+        default: kernel
+        type: choice
+        options:
+          - kernel
+          - full-halium10
+
+jobs:
+  kernel:
+    if: inputs.mode == 'kernel' || github.event_name == 'workflow_dispatch' && inputs.mode != 'full-halium10'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential flex gcc-aarch64-linux-gnu \
+            git kmod libssl-dev libelf-dev libncurses5-dev \
+            lzop python3 rsync wget xz-utils cpio curl
+
+      - name: Clone Oppo A31 kernel-4.9 source
+        run: |
+          mkdir -p work
+          git clone --depth 1 https://github.com/oppo-source/A31.git work/a31-src
+          mv work/a31-src/kernel-4.9 work/kernel-4.9
+          rm -rf work/a31-src
+
+      - name: Merge Halium 10 config and run olddefconfig
+        run: |
+          mkdir -p work/out
+          cp halium-10/halium-10-op4c7d.config work/kernel-4.9/arch/arm64/configs/halium-10-op4c7d.config
+          cd work/kernel-4.9
+          ARCH=arm64 scripts/kconfig/merge_config.sh -m -O "$GITHUB_WORKSPACE/work/out" \
+            arch/arm64/configs/oppo6765_19581_defconfig \
+            arch/arm64/configs/halium-10-op4c7d.config
+          make O="$GITHUB_WORKSPACE/work/out" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+
+      - name: Run Halium check-kernel-config
+        run: |
+          bash halium-10/scripts/check_h10_kernel.sh work/out/.config | tee work/check-kernel-config.log
+
+      - name: Build Halium 10 kernel (Image.gz-dtb)
+        run: |
+          cd work/kernel-4.9
+          make -j"$(nproc)" O="$GITHUB_WORKSPACE/work/out" \
+            ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb
+
+      - name: Upload Halium 10 kernel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oppo-a31-halium10-kernel
+          path: |
+            work/out/arch/arm64/boot/Image.gz-dtb
+            work/out/.config
+            work/check-kernel-config.log
+
+  full-halium10:
+    if: inputs.mode == 'full-halium10'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify available disk space (>= 120 GB required)
+        run: |
+          FREE_GB=$(df -BG --output=avail "$GITHUB_WORKSPACE" | tail -n 1 | tr -dc '0-9')
+          echo "Available disk: ${FREE_GB} GB"
+          if [ "$FREE_GB" -lt 120 ]; then
+            echo "::error::Full halium-10.0 sync requires >= 120 GB free disk (found ${FREE_GB} GB). Use a larger/self-hosted runner or run mode=kernel."
+            exit 1
+          fi
+
+      - name: Install Android / Halium 10 build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev \
+            lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev \
+            libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool \
+            squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 \
+            gcc-aarch64-linux-gnu repo
+
+      - name: Sync Halium 10.0 source
+        run: |
+          mkdir -p "$HOME/halium-10/.repo/local_manifests"
+          cp halium-10/local_manifests/cph2015.xml "$HOME/halium-10/.repo/local_manifests/cph2015.xml"
+          cd "$HOME/halium-10"
+          repo init -u https://github.com/Halium/android -b halium-10.0 --depth=1
+          repo sync -c --no-clone-bundle --no-tags -j"$(nproc)"
+
+      - name: Install CPH2015 device/vendor/kernel config into tree
+        run: |
+          mkdir -p "$HOME/halium-10/device/oppo" "$HOME/halium-10/vendor/oppo"
+          cp -r halium-10/device/oppo/CPH2015 "$HOME/halium-10/device/oppo/"
+          cp -r halium-10/vendor/oppo/CPH2015 "$HOME/halium-10/vendor/oppo/"
+          cp halium-10/halium-10-op4c7d.config \
+            "$HOME/halium-10/kernel/oppo/CPH2015/kernel-4.9/arch/arm64/configs/"
+
+      - name: Build halium-boot and systemimage
+        run: |
+          cd "$HOME/halium-10"
+          set +u
+          source build/envsetup.sh
+          breakfast CPH2015
+          mka halium-boot systemimage
+
+      - name: Upload Halium 10 images
+        uses: actions/upload-artifact@v4
+        with:
+          name: oppo-a31-halium10-images
+          path: |
+            ~/halium-10/out/target/product/CPH2015/halium-boot.img
+            ~/halium-10/out/target/product/CPH2015/system.img
